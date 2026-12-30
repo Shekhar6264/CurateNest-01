@@ -1,1 +1,2 @@
 server/start-container.sh text eol=lf
+ci/*.sh text eol=lf
