@@ -319,3 +319,8 @@ Open **http://localhost:5173** in your browser!
 ## 📄 License
 
 CurateNest is open-source software licensed under the [MIT License](LICENSE).
+
+
+## Continuous Integration
+
+This project uses Jenkins for automated repository validation.
