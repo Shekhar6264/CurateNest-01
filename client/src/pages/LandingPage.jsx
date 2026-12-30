@@ -113,7 +113,7 @@ const LandingPage = () => {
             Curate<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">Nest</span>
           </h1>
           <p className="text-lg sm:text-2xl font-medium text-slate-300 mt-4 max-w-3xl mx-auto">
-            AI-Powered Smart Reading & Book Management Platform
+            AI-Powered Clever Reading & Book Management Platform
           </p>
 
           <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto mt-6 leading-relaxed">
