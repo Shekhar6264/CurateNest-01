@@ -195,7 +195,7 @@ const LandingPage = () => {
         <section id="features" className="px-6 lg:px-12 py-20 max-w-6xl mx-auto border-t border-slate-800/80">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Designed for serious readers and curious minds
+              Designed for readers, built for knowledge seekers
             </h2>
             <p className="text-slate-400 mt-3 text-base">
               Everything you need to manage your library, stay accountable, and synthesize deep knowledge effortlessly.
