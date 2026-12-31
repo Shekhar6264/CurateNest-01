@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply verified CurateNest images from main
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=HOME=/home/ubuntu
+ExecStart=/bin/bash /home/ubuntu/.curatenest-releases/deploy.sh SYNC
+TimeoutStartSec=15min

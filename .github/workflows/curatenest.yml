@@ -1,0 +1,91 @@
+name: CurateNest CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Test backend
+        working-directory: server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test test/*.test.js
+      - name: Compile frontend
+        working-directory: client
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          test -s dist/index.html
+      - name: Validate deployment files
+        run: |
+          docker compose config -q
+          bash -n ci/deploy.sh
+          bash ci/test-deploy.sh
+
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    concurrency:
+      group: curatenest-production
+      cancel-in-progress: false
+    env:
+      REPO: shekhar6264/curatenest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build both images before publishing either
+        run: |
+          mkdir -p client/public
+          echo "$GITHUB_SHA" > client/public/revision.txt
+          for app in server client; do
+            docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              -t "$REPO:gha-$app-$GITHUB_SHA" "./$app"
+          done
+      - name: Publish to Docker Hub, client last
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          : "${DOCKERHUB_TOKEN:?Set DOCKERHUB_TOKEN in Actions secrets}"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login -u shekhar6264 --password-stdin
+          unset DOCKERHUB_TOKEN
+          for app in server client; do
+            docker push "$REPO:gha-$app-$GITHUB_SHA"
+          done
+      - name: Wait for EC2 and verify public HTTPS
+        run: |
+          for attempt in {1..45}; do
+            if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+              echo 'A newer main revision superseded this release.'
+              exit 1
+            fi
+            if [[ "$(curl -fsS --max-time 8 https://nexthire.live/revision.txt)" == "$GITHUB_SHA" ]] &&
+              curl -fsS --max-time 8 https://nexthire.live/api/health | grep -q '"online"' &&
+              curl -fsS --max-time 8 https://nexthire.live/ | grep -q 'id="root"'; then
+              echo "Live at https://nexthire.live ($GITHUB_SHA)"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Check journalctl -u curatenest-deploy on EC2.'
+          exit 1
